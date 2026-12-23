@@ -6,7 +6,7 @@ import { Ledger, csv, sum, type Storage } from "../src/ledger"
 import { SnapshotSchema } from "../src/schema"
 import { Tracker } from "../src/tracker"
 import type { Plugin } from "@opencode/plugin"
-import { allowanceWindows, quotaIsStale, selectedAccount, usageButton } from "../src/gui/selected-account"
+import { allowanceWindows, quotaIsStale, selectedAccount, usageButton } from "../gui/selected-account"
 import type { Account } from "../src/schema"
 
 class MemoryStorage implements Storage {

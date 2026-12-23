@@ -1,6 +1,6 @@
 import { For, Show, createEffect, createMemo, createSignal, onCleanup } from "solid-js"
 import type { Account, Range, Snapshot, UsageWindow } from "../schema"
-import { allowanceWindows, quotaIsStale, selectedAccount } from "./selected-account"
+import { allowanceWindows, quotaIsStale, selectedAccount } from "../../gui/selected-account"
 import styles from "./dashboard.css?inline"
 
 const number = (n: number) => new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(n)

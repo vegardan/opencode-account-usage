@@ -1,6 +1,6 @@
 # OpenCode Account Usage
 
-A native **OpenCode Desktop V2** extension for monitoring multiple OpenAI accounts together. Built with TypeScript and Solid; targets the `@opencode/plugin` **2.3.2** API.
+A native **OpenCode Desktop V2** extension for monitoring multiple OpenAI accounts together. The desktop UI uses the `plugin.toml` format (GUI contract **1.22**) and the server targets the `@opencode/plugin` **2.6.7** SDK.
 
 ## Features
 
@@ -11,11 +11,11 @@ A native **OpenCode Desktop V2** extension for monitoring multiple OpenAI accoun
 - Last 24 hours, 7 days, 30 days, or all recorded time.
 - Selected account's remaining Codex allowances and reset times at the very top; follows account changes automatically.
 - Sidebar usage button always shows the selected account's name and lowest remaining Codex allowance (for example, `OpenAI Personal · 41% left`) without hovering; hover for individual windows. Refreshes every minute even with the dashboard closed.
-- Settings page, session side panel, titlebar shortcut, `/account-usage`, and an `account_usage` agent tool.
+- Settings page, session side panel, sidebar shortcut, `/account-usage`, and an `account_usage` agent tool.
 
 ## Install locally
 
-Requires Node.js 22.12+ for development and an OpenCode Desktop service compatible with plugin SDK 2.3.2.
+Requires Node.js 22.12+ for development and OpenCode Desktop 2.6.7 or a compatible release.
 
 ```powershell
 npm ci
@@ -25,7 +25,7 @@ npm run install:local
 
 The installer adds this directory to your global OpenCode configuration, preserving other settings and backing up the file. Configuration reloads automatically.
 
-Open **Settings → Account usage**, use **Open account usage** in the command palette, or type **`/account-usage`**.
+Approve the desktop extension when prompted. Open **Settings → Account usage**, use **Open account usage** in the command palette, or type **`/account-usage`**. The extension requests access to its server RPC and permission to save CSV downloads.
 
 Manual equivalent (merge into your existing global `~/.config/opencode/opencode.json(c)`):
 
@@ -38,7 +38,7 @@ Manual equivalent (merge into your existing global `~/.config/opencode/opencode.
 
 ### Moving the project later
 
-Move the whole `opencode-account-usage` folder. Replace its old path in the global config with the new directory. Run `npm ci` and `npm run build` if you did not move dependencies and build output. Usage records stay in OpenCode's plugin storage.
+Move the whole `opencode-account-usage` folder. Replace its old path in the global config with the new directory. Run `npm ci` if you did not move dependencies. The desktop app loads `gui/plugin.toml` directly. Usage records stay in OpenCode's plugin storage.
 
 ### Remove
 
@@ -92,7 +92,7 @@ npm test
 npm run build
 ```
 
-`npm run dev` opens a standalone development preview at `http://127.0.0.1:4173` with clearly labeled sample data; it does not connect to your accounts.
+`npm run dev` opens the standalone browser preview at `http://127.0.0.1:4173` with sample data; it does not connect to your accounts. `npm run build` builds that preview. To test the native dashboard, load `gui/` in OpenCode Desktop.
 
 Source:
 
@@ -101,7 +101,7 @@ Source:
 - `src/capture.ts`: streaming/JSON usage observation.
 - `src/ledger.ts`: deduplicated persistent records and CSV.
 - `src/quota.ts`: provider usage endpoint and payload normalization.
-- `src/gui.tsx`, `src/gui/`: native desktop dashboard.
+- `gui/`: native desktop dashboard; `src/gui/`: browser preview.
 - `src/rpc.ts`: validated server/UI contract.
 
-The GUI API is experimental. Rebuild and re-test when upgrading the SDK. No external analytics, paid services, or additional account login flow is required by the extension.
+The GUI API is experimental. Re-test when upgrading the SDK. No external analytics, paid services, or additional account login flow is required by the extension.

@@ -1,0 +1,8 @@
+#:schema ../node_modules/@opencode/plugin/gui-experimental/plugin.schema.json
+id = "account-usage"
+name = "Account usage"
+version = "0.1.0"
+contract = "1.22"
+entry = "init.ts"
+description = "Codex allowances and OpenCode token activity across accounts"
+capabilities = ["server-rpc", "workspace-write"]

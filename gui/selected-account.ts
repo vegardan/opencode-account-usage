@@ -1,4 +1,4 @@
-import type { Account } from "../schema"
+import type { Account } from "../src/schema"
 
 export function selectedAccount(accounts: Account[]): Account | undefined {
   return accounts.find(account => account.active && account.connected)

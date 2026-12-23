@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 import { parse, modify, applyEdits } from "jsonc-parser"
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..")
-await access(join(root, "dist", "gui-experimental.cjs")).catch(() => { throw new Error("Run npm run build first.") })
+await access(join(root, "gui", "plugin.toml"))
 const configDir = join(process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), "opencode")
 await mkdir(configDir, { recursive: true })
 const exists = async path => access(path).then(() => true, () => false)
