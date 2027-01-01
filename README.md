@@ -10,7 +10,9 @@ A native **OpenCode Desktop V2** extension for monitoring multiple OpenAI accoun
 - Per-account and combined totals, daily activity, model breakdown, recent requests, and CSV export.
 - Last 24 hours, 7 days, 30 days, or all recorded time.
 - Selected account's remaining Codex allowances and reset times at the very top; follows account changes automatically.
-- Sidebar usage button always shows the selected account's name and lowest remaining Codex allowance (for example, `OpenAI Personal · 41% left`) without hovering; hover for individual windows. Refreshes every minute even with the dashboard closed.
+- Sidebar usage card shows the selected account, separate meters for its Codex limits, and when each limit resets. Use **Account usage** to open the dashboard. Refreshes every minute even with the dashboard closed.
+- Click the account name or right-click the sidebar's **Account usage** card to switch between connected OpenAI accounts.
+- Reset times, activity dates, and CSV timestamps use local time. CSV timestamps include the time zone offset.
 - Settings page, session side panel, sidebar shortcut, `/account-usage`, and an `account_usage` agent tool.
 
 ## Install locally

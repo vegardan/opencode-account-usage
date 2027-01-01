@@ -1,6 +1,7 @@
 import { render } from "solid-js/web"
 import { Dashboard } from "../src/gui/dashboard"
 import type { Snapshot } from "../src/schema"
+import { localDay } from "../gui/local-date"
 
 const now = Date.now()
 const empty = { requests: 0, input: 0, cached: 0, output: 0, reasoning: 0, total: 0 }
@@ -17,7 +18,7 @@ const sample: Snapshot = {
       error: "This ChatGPT sign-in supports token tracking, but does not expose Codex allowances. View plan limits in ChatGPT Settings → Usage.",
       quota: null, totals: empty },
   ],
-  totals, days: [{ day: new Date(now).toISOString().slice(0, 10), total: totals.total }],
+  totals, days: [{ day: localDay(now), total: totals.total }],
   models: [{ model: "gpt-example", requests: 8, total: totals.total }],
   recent: Array.from({ length: 8 }, (_, i) => ({
     id: `demo-${i}`, accountID: "demo-a", accountLabel: "OpenAI Personal", at: now - i * 60000,
