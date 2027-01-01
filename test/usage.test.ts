@@ -6,7 +6,8 @@ import { Ledger, csv, sum, type Storage } from "../src/ledger"
 import { SnapshotSchema } from "../src/schema"
 import { Tracker } from "../src/tracker"
 import type { Plugin } from "@opencode/plugin"
-import { allowanceWindows, quotaIsStale, selectedAccount, usageButton } from "../src/gui/selected-account"
+import { allowanceWindows, quotaIsStale, remainingPercent, selectedAccount } from "../gui/selected-account"
+import { activityDays, localDay, localTimestamp } from "../gui/local-date"
 import type { Account } from "../src/schema"
 
 class MemoryStorage implements Storage {
@@ -58,6 +59,10 @@ test("ledger deduplicates across instances and pages without double counting tok
 })
 test("CSV escapes quotes and neutralizes spreadsheet formulas", () => {
   const record = responseUsage(payload("x"), { ...who, accountLabel: '=HYPERLINK("x")' }, 1000)!
+  assert.match(csv([record]), /^"Local time"/)
+  const timestamp = csv([record]).split("\r\n")[1].split('"')[1]
+  assert.match(timestamp, /[+-]\d{2}:\d{2}$/)
+  assert.equal(Date.parse(timestamp), record.at)
   assert.match(csv([record]), /"'=HYPERLINK\(""x""\)"/)
 })
 test("SSE observation survives byte boundaries, ignores deltas, and preserves the original response", async () => {
@@ -99,10 +104,20 @@ test("mixed Codex and ChatGPT accounts track separately; token-sharing credentia
   ]
   const secretA = "TEST_ONLY_A", secretB = "TEST_ONLY_B"
   let activeIndex = 1
+  const activated: string[] = []
   const ctx = {
     storage: store,
+    credential: {
+      activate: async ({ credentialID }: { credentialID: string }) => {
+        activated.push(credentialID)
+        activeIndex = connections.findIndex(connection => connection.id === credentialID)
+      },
+    },
     integration: {
-      get: async () => ({ data: { connections } }),
+      get: async ({ integrationID }: { integrationID: string }) => {
+        assert.equal(integrationID, "openai")
+        return { data: { connections } }
+      },
       connection: {
         active: async () => connections[activeIndex],
         resolve: async (c: { id: string }) => ({
@@ -146,6 +161,10 @@ test("mixed Codex and ChatGPT accounts track separately; token-sharing credentia
   const switched = await tracker.snapshot("all")
   assert.equal(selectedAccount(switched.accounts)?.id, "a")
   assert.deepEqual(fetchedTokens, [`Bearer ${secretA}`])
+  await assert.rejects(tracker.activateAccount("not-an-openai-account"), /no longer connected/)
+  assert.deepEqual(await tracker.activateAccount("b"), { accountID: "b" })
+  assert.deepEqual(activated, ["b"])
+  assert.equal(selectedAccount((await tracker.snapshot("all")).accounts)?.id, "b")
   const unknown = { sessionID: "unknown", model: { id: "gpt-test", providerID: "openai" }, kind: "primary", headers: { authorization: "Bearer unmatched" } }
   await hooks.get("experimental.ws.handshake")!(unknown)
   await hooks.get("experimental.ws.receive")!({ ...unknown, frame: JSON.stringify(payload("unknown")) })
@@ -167,36 +186,25 @@ test("top allowance uses only the connected selected account and keeps main Code
   assert.equal(selectedAccount([{ ...account, id: "other", active: false }, account])?.id, "selected")
   assert.equal(selectedAccount([{ ...account, connected: false }]), undefined)
   assert.deepEqual(allowanceWindows(account).map(w => w.usedPercent), [50, 8])
+  assert.deepEqual(allowanceWindows(account).map(remainingPercent), [50, 92])
+  assert.equal(remainingPercent({ ...quota.windows[0], usedPercent: null }), null)
+  assert.equal(remainingPercent({ ...quota.windows[0], usedPercent: 100 }), 0)
   assert.deepEqual(allowanceWindows({ ...account, quota: null }), [])
   assert.equal(quotaIsStale(account, 1001), false)
   assert.equal(quotaIsStale(account, 121001), true)
   assert.equal(quotaIsStale({ ...account, status: "error" }, 1001), true)
 })
 
-test("sidebar button shows the most constrained Codex allowance, with all limits in its tooltip", () => {
-  const account: Account = {
-    id: "a", label: "OpenAI Test", active: true, connected: true,
-    totals: sum([]), status: "ok", error: null,
-    quota: parseQuota({
-      rate_limit: {
-        allowed: true,
-        primary_window: { used_percent: 50, limit_window_seconds: 18000 },
-        secondary_window: { used_percent: 77, limit_window_seconds: 604800 },
-      },
-      code_review_rate_limit: { primary_window: { used_percent: 100 } },
-    }, 1000),
-  }
-  const button = usageButton(account, 1001)
-  assert.equal(button.label, "OpenAI Test · 23% left")
-  assert.match(button.title, /OpenAI Test/)
-  assert.match(button.title, /5-hour: 50% left/)
-  assert.match(button.title, /7-day: 23% left/)
-  assert.equal(usageButton(account, 121001).label, "OpenAI Test · 23% left · stale")
-  assert.equal(usageButton(account, 1001, true).label, "OpenAI Test · 23% left · stale")
-  assert.equal(usageButton({ ...account, quota: { ...account.quota!, allowed: false } }, 1001).label, "OpenAI Test · 0% left")
-  assert.equal(usageButton({ ...account, quota: null }, 1001).label, "OpenAI Test · usage unavailable")
-  assert.equal(usageButton({ ...account, label: "OpenAI Personal" }, 1001).label, "OpenAI Personal · 23% left")
-  assert.equal(usageButton({ ...account, label: "OpenAI Work" }, 1001).label, "OpenAI Work · 23% left")
-  assert.equal(usageButton({ ...account, label: " " }, 1001).label, "OpenAI · 23% left")
-  assert.equal(usageButton(undefined, 1001).label, "OpenAI usage")
+test("activity dates and CSV timestamps follow local midnight and preserve the offset", () => {
+  const at = Date.parse("2026-03-29T22:30:00Z")
+  assert.equal(localDay(at, 7200), "2026-03-30")
+  assert.equal(localTimestamp(at, 7200), "2026-03-30T00:30:00.000+02:00")
+  assert.equal(localTimestamp(at, -12600), "2026-03-29T19:00:00.000-03:30")
+  assert.deepEqual(activityDays("day", at, [
+    { day: "2026-03-29", total: 90 },
+    { day: "2026-03-30", total: 10 },
+  ], 7200), [
+    { day: "2026-03-29", total: 90 },
+    { day: "2026-03-30", total: 10 },
+  ])
 })

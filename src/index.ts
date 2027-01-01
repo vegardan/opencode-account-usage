@@ -9,6 +9,7 @@ export default Plugin.define({
     await tracker.start()
     await ctx.rpc.register(Usage, {
       snapshot: input => tracker.snapshot(input.range),
+      switchAccount: input => tracker.activateAccount(input.accountID),
       export: input => tracker.export(input.range),
     })
     await ctx.tool.transform(editor => {

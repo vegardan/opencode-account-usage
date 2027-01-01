@@ -3,6 +3,7 @@ import { Ledger, csv, emptyTotals, hash, sum } from "./ledger"
 import { fetchQuota, object, tokenAccountID } from "./quota"
 import { observeResponse, responseUsage, type Attribution } from "./capture"
 import type { Account, Range, Snapshot } from "./schema"
+import { localDay } from "../gui/local-date"
 
 type Identity = { id: string; label: string; accountID?: string; fingerprint: string }
 type RequestContext = { sessionID: string; model: { id: string; providerID: string }; kind: string }
@@ -62,10 +63,10 @@ export class Tracker {
     // Cleanup attribution when sessions terminate, and invalidate account labels on changes.
     safely((async () => {
       for await (const event of this.ctx.event.subscribe({
-        types: ["credential.updated", "credential.switched", "session.idle", "session.deleted"],
+        types: ["credential.updated", "session.idle", "session.deleted"],
         signal: this.controller.signal,
       })) {
-        if (event.type.startsWith("credential.")) this.refreshedAt = 0
+        if (event.type === "credential.updated" && event.data.integrationID === "openai") this.refreshedAt = 0
         else if ("sessionID" in event.data) {
           for (const key of this.sockets.keys()) if (key.startsWith(`${event.data.sessionID}/`)) this.sockets.delete(key)
         }
@@ -168,6 +169,13 @@ export class Tracker {
       model: event.model.id, sessionID: event.sessionID, source: event.kind,
     }
   }
+  async activateAccount(accountID: string) {
+    const { data } = await this.ctx.integration.get({ integrationID: "openai" })
+    const account = data.connections.find(connection => connection.type === "credential" && connection.id === accountID)
+    if (!account) throw new Error("This OpenAI account is no longer connected.")
+    await this.ctx.credential.activate({ credentialID: accountID })
+    return { accountID }
+  }
   async snapshot(range: Range): Promise<Snapshot> {
     await this.refresh()
     // Selection is cheap local state, not quota data: never cache it with provider polls.
@@ -191,7 +199,7 @@ export class Tracker {
     const models = new Map<string, { model: string; total: number; requests: number }>()
     for (const record of records) {
       const total = record.input + record.output
-      const day = new Date(record.at).toISOString().slice(0, 10)
+      const day = localDay(record.at)
       days.set(day, (days.get(day) ?? 0) + total)
       const model = models.get(record.model) ?? { model: record.model, total: 0, requests: 0 }
       model.total += total
@@ -207,6 +215,6 @@ export class Tracker {
     }
   }
   async export(range: Range) {
-    return { filename: `openai-usage-${range}-${new Date().toISOString().slice(0, 10)}.csv`, csv: csv(await this.ledger.records(range)) }
+    return { filename: `openai-usage-${range}-${localDay(Date.now())}.csv`, csv: csv(await this.ledger.records(range)) }
   }
 }

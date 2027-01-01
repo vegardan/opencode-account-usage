@@ -6,24 +6,24 @@
   "description": "Multi-account OpenAI usage dashboard for OpenCode Desktop",
   "exports": {
     ".": "./src/index.ts",
-    "./gui-experimental": "./dist/gui-experimental.cjs",
+    "./gui-experimental": "./gui/plugin.toml",
     "./rpc": "./src/rpc.ts"
   },
   "files": [
     "src",
-    "dist",
+    "gui",
     "README.md"
   ],
   "scripts": {
     "install:local": "node scripts/install.mjs",
     "dev": "vite --config dev/vite.config.ts",
-    "build": "vite build",
-    "typecheck": "tsc --noEmit",
+    "build": "vite build --config dev/vite.config.ts --outDir ../dist/preview",
+    "typecheck": "tsc --noEmit && tsc -p gui",
     "test": "tsx --test test/*.test.ts",
     "check": "npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
-    "@opencode/plugin": "2.3.2",
+    "@opencode/plugin": "2.6.7",
     "zod": "^4.3.6"
   },
   "devDependencies": {

@@ -1,6 +1,7 @@
 import { For, Show, createEffect, createMemo, createSignal, onCleanup } from "solid-js"
 import type { Account, Range, Snapshot, UsageWindow } from "../schema"
-import { allowanceWindows, quotaIsStale, selectedAccount } from "./selected-account"
+import { allowanceWindows, quotaIsStale, selectedAccount } from "../../gui/selected-account"
+import { activityDays } from "../../gui/local-date"
 import styles from "./dashboard.css?inline"
 
 const number = (n: number) => new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(n)
@@ -109,15 +110,7 @@ export function Dashboard(props: {
   onCleanup(() => { disposed = true; clearInterval(tick); clearInterval(poll) })
   const days = createMemo(() => {
     const data = snapshot()
-    if (!data) return []
-    const amount = data.range === "day" ? 2 : data.range === "week" ? 8 : data.range === "month" ? 31 : 30
-    const lookup = new Map(data.days.map(d => [d.day, d.total]))
-    return Array.from({ length: amount }, (_, i) => {
-      const date = new Date(data.generatedAt)
-      date.setUTCDate(date.getUTCDate() - (amount - 1 - i))
-      const day = date.toISOString().slice(0, 10)
-      return { day, total: lookup.get(day) ?? 0 }
-    })
+    return data ? activityDays(data.range, data.generatedAt, data.days) : []
   })
   const peak = () => Math.max(1, ...days().map(d => d.total))
   const selected = createMemo(() => selectedAccount(snapshot()?.accounts ?? []))
@@ -164,7 +157,7 @@ export function Dashboard(props: {
         <div class="au-accounts"><For each={data().accounts}>{(account, i) => <AccountCard account={account} now={now()} index={i()} />}</For></div>
       </Show>
       <section class="au-section">
-        <div class="au-section-title"><h2>Token activity</h2><span class="au-small au-muted">{data().range === "all" ? "Last 30 days · UTC" : "Daily totals · UTC"}</span></div>
+        <div class="au-section-title"><h2>Token activity</h2><span class="au-small au-muted">{data().range === "all" ? "Last 30 days · local time" : "Daily totals · local time"}</span></div>
         <div class="au-chart" role="img" aria-label={`Daily token activity: ${days().map(d => `${d.day}: ${d.total}`).join(", ")}`}>
           <For each={days()}>{day => <div class="au-bar-column" title={`${day.day}: ${exact(day.total)} tokens`}><div class="au-bar" classList={{ zero: day.total === 0 }} style={{ height: `${Math.max(2, day.total / peak() * 100)}%` }} /></div>}</For>
         </div>

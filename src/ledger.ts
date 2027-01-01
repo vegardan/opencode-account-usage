@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import type { Schema } from "effect"
 import { RecordSchema, type UsageRecord, type Totals, type Range } from "./schema"
+import { localTimestamp } from "../gui/local-date"
 
 // Compatible with OpenCode's plugin-scoped durable JSON store.
 export interface Storage {
@@ -64,7 +65,7 @@ function cell(value: string | number): string {
 }
 export function csv(records: UsageRecord[]): string {
   return [
-    ["UTC time", "Account", "Model", "Source", "Input (includes cached)", "Cached input", "Output (includes reasoning)", "Reasoning", "Total", "Session"].map(cell).join(","),
-    ...records.map(r => [new Date(r.at).toISOString(), r.accountLabel, r.model, r.source, r.input, r.cached, r.output, r.reasoning, r.input + r.output, r.sessionID].map(cell).join(",")),
+    ["Local time", "Account", "Model", "Source", "Input (includes cached)", "Cached input", "Output (includes reasoning)", "Reasoning", "Total", "Session"].map(cell).join(","),
+    ...records.map(r => [localTimestamp(r.at), r.accountLabel, r.model, r.source, r.input, r.cached, r.output, r.reasoning, r.input + r.output, r.sessionID].map(cell).join(",")),
   ].join("\r\n")
 }
