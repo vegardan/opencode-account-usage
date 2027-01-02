@@ -17,6 +17,7 @@ export const tabs = [
 ] as const
 
 export type DashboardTab = typeof tabs[number]["id"]
+export type DashboardSurface = "panel" | "settings"
 
 interface DashboardState {
   tab: DashboardTab
@@ -213,14 +214,17 @@ function accounts(view: View, data: Snapshot, state: DashboardState) {
   ]
 }
 
-export function dashboard(view: View, state: DashboardState) {
+export function dashboard(view: View, state: DashboardState, surface: DashboardSurface) {
   const data = state.snapshot?.range === state.range ? state.snapshot : undefined
   const content = !data ? [] : ({
     overview: () => overview(data, state),
     requests: () => requests(view, data, state),
     accounts: () => accounts(view, data, state),
   })[state.tab]()
-  return ui.col({ w: "full", h: "full" }, [
+  const inPanel = surface === "panel"
+  // Settings already scrolls the page and measures this contribution by its content height.
+  const bodyLayout = inPanel ? { grow: 1, minH: 0, scrollY: true, clip: true } : {}
+  return ui.col({ w: "full", h: inPanel ? "full" : undefined }, [
     ui.frame({
       w: "full", direction: "col", px: 14, pt: 10, gap: 6, border: "border-weak", borderSides: [0, 0, 1, 0],
     }, [
@@ -240,7 +244,7 @@ export function dashboard(view: View, state: DashboardState) {
         onChange: view.Handler(event => state.setTab(event.value)),
       }),
     ]),
-    ui.col({ key: state.tab, w: "full", grow: 1, minH: 0, scrollY: true, clip: true, pad: 14, gap: 12 }, [
+    ui.col({ key: state.tab, w: "full", ...bodyLayout, pad: 14, gap: 12 }, [
       state.offline && warning("Could not connect to the usage plugin. Refresh to try again."),
       state.tab === "overview" && state.snapshot && limitsOverview(state.snapshot.accounts, state),
       ui.row({ w: "full", align: "center", justify: "between", gap: 8 }, [

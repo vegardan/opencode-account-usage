@@ -1,6 +1,6 @@
 import plugin from "@opencode/plugin"
 import type { Range, Snapshot } from "../src/schema"
-import { dashboard, periods, tabs, type DashboardTab } from "./dashboard.ts"
+import { dashboard, periods, tabs, type DashboardSurface, type DashboardTab } from "./dashboard.ts"
 import { usageSidebar } from "./sidebar.ts"
 
 function rpcOutput<T extends object>(response: ServerResponse<T | { output: T }>): T {
@@ -119,8 +119,8 @@ export default plugin.defineWindow(ctx => {
     }
   }
 
-  function render(view: View) {
-    return view.Memo("account-usage", changed.Version(), () =>
+  function render(view: View, surface: DashboardSurface) {
+    return view.Memo(`account-usage-${surface}`, changed.Version(), () =>
       dashboard(view, {
         tab, range, filter, page, snapshot, busy, offline, exporting, exportMessage,
         now: System.Now(), date, localOffset,
@@ -150,15 +150,15 @@ export default plugin.defineWindow(ctx => {
           changed.Fire()
         },
         openUsage: () => System.OpenExternal("https://chatgpt.com/settings/usage"),
-      }),
+      }, surface),
     )
   }
 
-  ctx.AddPanel({ id: "overview", title: "Account usage", width: 780, fallback: true, render })
+  ctx.AddPanel({ id: "overview", title: "Account usage", width: 780, fallback: true, render: view => render(view, "panel") })
   ctx.AddSettingsPage({
     id: "account-usage", title: "Account usage",
     entries: [{ id: "overview", title: "OpenAI account usage", keywords: "codex chatgpt tokens quota limits accounts" }],
-    render,
+    render: view => render(view, "settings"),
   })
   ctx.AddCommand({
     id: "open", title: "Open account usage", keywords: "openai codex chatgpt tokens quota",
